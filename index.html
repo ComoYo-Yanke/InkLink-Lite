@@ -1,0 +1,1589 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>InkLink Lite · iPad 数位板</title>
+<style>
+  :root{
+    --ink:#1c2530;
+    --muted:#8e9aac;
+    --line:rgba(255,255,255,.09);
+    --bg:#0d1219;
+    --panel:#151c26;
+    --paper:#f6f1e5;
+    --accent:#8db8ff;
+    --good:#58d6a3;
+    --warn:#ffc56d;
+    --bad:#ff8b8b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  html{background:var(--bg)}
+  body{
+    margin:0;
+    height:100vh;
+    height:100dvh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    color:#e9eef6;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+    overscroll-behavior:none;
+    background:
+      radial-gradient(1100px 550px at 70% -10%, rgba(67,106,170,.18), transparent 60%),
+      radial-gradient(800px 400px at 0% 100%, rgba(113,74,53,.10), transparent 60%),
+      var(--bg);
+  }
+  header{
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:calc(12px + env(safe-area-inset-top)) 18px 10px;
+    min-height:64px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .mark{
+    width:34px;height:34px;border-radius:10px;
+    display:grid;place-items:center;
+    background:linear-gradient(145deg,#a8c9ff,#6b93d8);
+    color:#0c1522;font-weight:800;font-size:18px;
+    box-shadow:0 8px 24px rgba(86,132,206,.25);
+    flex:0 0 auto;
+  }
+  .brand strong{display:block;font-size:17px;letter-spacing:.2px;line-height:1.1}
+  .brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.16em;margin-top:3px}
+  .spacer{flex:1}
+  .pill{
+    display:flex;align-items:center;gap:8px;
+    height:34px;padding:0 12px;border:1px solid var(--line);
+    border-radius:999px;background:rgba(255,255,255,.035);
+    color:#c8d2e0;font-size:12px;white-space:nowrap;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:#798493;flex:0 0 auto}
+  .dot.on{background:var(--good);box-shadow:0 0 0 4px rgba(88,214,163,.10)}
+  .dot.off{background:var(--bad);box-shadow:0 0 0 4px rgba(255,139,139,.08)}
+  .dot.wait{background:var(--warn);animation:pulse 1.3s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .net{color:var(--muted);font-size:10px;letter-spacing:.08em}
+  #latency{color:#dfe7f2}
+  .iconbtn{
+    height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;
+    background:rgba(255,255,255,.035);color:#c9d4e3;font:inherit;font-size:12px;
+    cursor:pointer;white-space:nowrap;
+  }
+  .iconbtn:active{background:rgba(255,255,255,.09)}
+  .banner{
+    flex:0 0 auto;
+    margin:0 18px 6px;
+    padding:8px 12px;
+    border:1px solid rgba(255,197,109,.25);
+    border-radius:10px;
+    background:rgba(255,197,109,.07);
+    color:#f3d49b;
+    font-size:12px;
+    line-height:1.45;
+    display:none;
+  }
+  .banner.show{display:block}
+  .banner.bad{border-color:rgba(255,139,139,.30);background:rgba(255,139,139,.08);color:#ffc1c1}
+  .banner.ok{border-color:rgba(88,214,163,.20);background:rgba(88,214,163,.06);color:#a9e9cb}
+  main{
+    flex:1 1 auto;
+    min-height:0;
+    display:grid;
+    place-items:center;
+    padding:4px 18px 8px;
+  }
+  .pad-shell{
+    position:relative;
+    border-radius:20px;
+    background:var(--paper);
+    box-shadow:
+      0 30px 80px rgba(0,0,0,.38),
+      0 2px 0 rgba(255,255,255,.10) inset,
+      0 0 0 1px rgba(255,255,255,.12);
+    overflow:hidden;
+    touch-action:none;
+  }
+  canvas{
+    display:block;
+    width:100%;height:100%;
+    touch-action:none;
+    cursor:crosshair;
+  }
+  .hint{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    color:rgba(28,37,48,.37);font-size:13px;letter-spacing:.02em;
+    pointer-events:none;white-space:nowrap;
+    transition:opacity .25s;
+  }
+  .hint.hide{opacity:0}
+  footer{
+    flex:0 0 auto;
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr)) minmax(118px,.9fr);
+    gap:8px;
+    padding:0 18px calc(10px + env(safe-area-inset-bottom));
+  }
+  .metric{
+    min-width:0;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:rgba(255,255,255,.028);
+    padding:8px 10px;
+  }
+  .metric span{display:block;color:var(--muted);font-size:10px;letter-spacing:.05em}
+  .metric b{font-size:16px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums}
+  .metric small{display:block;color:#728094;font-size:9px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .backend b{font-size:12px;line-height:1.5;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .backend small{font-size:9px}
+  .good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)} .dim{color:var(--muted)}
+  @media (max-width:560px){
+    header{gap:8px;padding-left:12px;padding-right:12px}
+    .brand small{display:none}
+    .brand strong{font-size:15px}
+    .mark{width:30px;height:30px;font-size:16px;border-radius:9px}
+    .pill{padding:0 9px;height:31px;font-size:11px}
+    #latency{display:none}
+    .iconbtn{height:32px;padding:0 9px}
+    .banner{margin-left:12px;margin-right:12px}
+    main{padding-left:10px;padding-right:10px}
+    footer{grid-template-columns:repeat(4,minmax(0,1fr));padding-left:10px;padding-right:10px;gap:6px}
+    .metric{padding:7px 8px;border-radius:10px}
+    .metric b{font-size:14px}
+    .backend{grid-column:1/-1}
+    .backend b{font-size:11px}
+  }
+
+  /* Full-screen pad: the canvas owns the whole viewport. Only these small
+     overlays remain, and except for 清空 they never receive touches. */
+  body{
+    display:block;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  #stage{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    z-index:0;
+  }
+  .pad-shell{
+    position:absolute;
+    left:0;
+    top:0;
+    border-radius:0;
+    box-shadow:none;
+    background:var(--paper);
+  }
+  canvas{cursor:crosshair}
+  .hud{
+    position:fixed;
+    z-index:20;
+    top:calc(10px + env(safe-area-inset-top));
+    left:calc(12px + env(safe-area-inset-left));
+    display:flex;
+    align-items:center;
+    gap:7px;
+    height:31px;
+    padding:0 10px;
+    border:1px solid rgba(28,37,48,.10);
+    border-radius:999px;
+    background:rgba(246,241,229,.78);
+    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);
+    color:#66717f;
+    font-size:11px;
+    white-space:nowrap;
+    pointer-events:none;
+  }
+  .hud #statusText{color:#3b4754;font-weight:600}
+  .hud #latency{color:#6b7788;font-variant-numeric:tabular-nums}
+  .hud .net{color:#8b95a3;font-size:9px}
+  .clear{
+    position:fixed;
+    z-index:21;
+    top:calc(9px + env(safe-area-inset-top));
+    right:calc(12px + env(safe-area-inset-right));
+    height:33px;
+    padding:0 12px;
+    border-color:rgba(28,37,48,.12);
+    background:rgba(246,241,229,.78);
+    color:#4b5764;
+    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);
+  }
+  .readout{
+    position:fixed;
+    z-index:20;
+    left:calc(12px + env(safe-area-inset-left));
+    bottom:calc(12px + env(safe-area-inset-bottom));
+    display:flex;
+    align-items:baseline;
+    gap:7px;
+    padding:7px 11px;
+    border:1px solid rgba(28,37,48,.10);
+    border-radius:12px;
+    background:rgba(246,241,229,.76);
+    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);
+    color:#7a8491;
+    font-size:10px;
+    pointer-events:none;
+  }
+  .readout b{
+    color:#3b4754;
+    font-size:15px;
+    font-variant-numeric:tabular-nums;
+    font-weight:650;
+  }
+  .readout small{color:#8a94a0;font-size:9px}
+  .hint{
+    padding:9px 15px;
+    border:1px solid rgba(28,37,48,.08);
+    border-radius:999px;
+    background:rgba(246,241,229,.72);
+    -webkit-backdrop-filter:blur(8px);
+    backdrop-filter:blur(8px);
+    color:rgba(28,37,48,.46);
+    font-size:12px;
+  }
+  .banner{
+    position:fixed;
+    z-index:30;
+    top:calc(52px + env(safe-area-inset-top));
+    left:50%;
+    transform:translateX(-50%);
+    width:max-content;
+    max-width:calc(100vw - 24px);
+    margin:0;
+    padding:7px 12px;
+    border-radius:10px;
+    background:rgba(255,248,232,.94);
+    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);
+    font-size:11px;
+    line-height:1.4;
+    text-align:center;
+    pointer-events:none;
+  }
+  .banner.bad{background:rgba(255,235,235,.95)}
+  .banner.ok{background:rgba(235,249,242,.95)}
+
+  /* Optional live desktop preview. It sits under the transparent ink layer. */
+  #screenView{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:none;
+    z-index:1;
+    background:#0b1017;
+    pointer-events:none;
+  }
+  body.preview-on #screenView{display:block}
+  body.preview-on .pad-shell{background:transparent}
+  body.preview-on .hint{
+    color:rgba(255,255,255,.84);
+    border-color:rgba(255,255,255,.18);
+    background:rgba(12,18,26,.42);
+    -webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(6px);
+  }
+  .pad-shell{z-index:2}
+  .hud{z-index:24}
+  .clear{z-index:26}
+
+  .toolbar{
+    position:fixed;
+    z-index:28;
+    left:50%;
+    bottom:calc(11px + env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    display:flex;
+    align-items:center;
+    gap:5px;
+    padding:5px;
+    border:1px solid rgba(28,37,48,.12);
+    border-radius:14px;
+    background:rgba(246,241,229,.84);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+    box-shadow:0 10px 30px rgba(35,42,50,.15);
+    touch-action:manipulation;
+    white-space:nowrap;
+  }
+  .toolbar button{
+    height:34px;
+    padding:0 11px;
+    border:1px solid transparent;
+    border-radius:9px;
+    background:transparent;
+    color:#647181;
+    font:inherit;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    touch-action:manipulation;
+  }
+  .toolbar button:active{background:rgba(28,37,48,.08)}
+  .toolbar button.active{
+    background:#283241;
+    border-color:#283241;
+    color:#f4f7fb;
+  }
+  .toolbar button.aux.active{
+    background:rgba(92,151,242,.15);
+    border-color:rgba(92,151,242,.38);
+    color:#356bbd;
+  }
+  .toolbar button:disabled{opacity:.38}
+  .toolbar .sep{
+    width:1px;height:24px;background:rgba(28,37,48,.12);margin:0 2px;
+  }
+  .cursor{
+    position:fixed;
+    z-index:23;
+    width:23px;height:23px;
+    margin:-11.5px 0 0 -11.5px;
+    border:2px solid rgba(92,151,242,.95);
+    border-radius:50%;
+    background:rgba(255,255,255,.26);
+    box-shadow:0 0 0 1px rgba(255,255,255,.6),0 2px 8px rgba(20,40,80,.25);
+    pointer-events:none;
+    display:none;
+  }
+  .cursor.show{display:block}
+  .cursor::before,.cursor::after{
+    content:"";
+    position:absolute;
+    left:50%;top:50%;
+    background:rgba(58,113,205,.9);
+    transform:translate(-50%,-50%);
+  }
+  .cursor::before{width:9px;height:1px}
+  .cursor::after{width:1px;height:9px}
+  .cursor.clicked{animation:cursor-click .22s ease-out}
+  @keyframes cursor-click{0%{transform:scale(1);opacity:1}100%{transform:scale(1.7);opacity:.25}}
+  body.select-mode canvas{cursor:none}
+  @media (max-width:560px){
+    .toolbar{gap:3px;padding:4px}
+    .toolbar button{padding:0 8px;font-size:11px}
+    .readout{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="screenView"></canvas>
+  <div id="padShell" class="pad-shell">
+    <canvas id="pad"></canvas>
+    <div id="hint" class="hint">用 Apple Pencil 全屏书写 · 落笔才生效</div>
+  </div>
+</div>
+<div id="cursor" class="cursor"></div>
+
+<div class="hud" title="WebSocket 状态">
+  <span id="dot" class="dot wait"></span>
+  <span id="statusText">连接中</span>
+  <span id="netBadge" class="net">WS</span>
+  <span id="latency" class="dim">RTT --</span>
+</div>
+<button id="clearBtn" class="iconbtn clear" type="button">清空</button>
+<div class="readout"><span id="readoutLabel">压感</span><b id="pressure">0.00</b><small id="pressureSub">等待笔尖</small></div>
+
+<div id="toolbar" class="toolbar" role="toolbar" aria-label="数位板工具">
+  <button id="modeDraw" class="active" type="button">绘画</button>
+  <button id="modeSelect" type="button">选择</button>
+  <span class="sep"></span>
+  <button id="previewBtn" class="aux" type="button">屏幕</button>
+  <button id="calibrateBtn" class="aux" type="button">校准</button>
+  <button id="fullBtn" class="aux" type="button">全屏</button>
+</div>
+<div id="banner" class="banner"></div>
+
+<!-- Legacy status targets kept for the shared status renderer; not displayed. -->
+<div hidden><span id="rate">0</span><span id="rtt">--</span><span id="inject">--</span><span id="backend">连接中</span><span id="backendSub">Windows Ink</span></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('pad');
+  const shell = $('padShell');
+  const screenView = $('screenView');
+  const screenCtx = screenView.getContext('2d', { alpha: false, desynchronized: true });
+  const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
+  const params = new URLSearchParams(location.search);
+  const allowMouse = params.get('allowMouse') === '1';
+  const allowFinger = params.get('allowFinger') === '1';
+  const PAPER = '#f6f1e5';
+  const INK = '#1c2530';
+  const MAP_KEY = 'inklink-lite.mapping.v1';
+
+  const state = {
+    ws: null,
+    connected: false,
+    backend: null,
+    mouse: null,
+    errors: 0,
+    lastError: null,
+    pressure: 0,
+    strokes: [],
+    current: null,
+    drawing: false,
+    reconnectTimer: 0,
+    lastUiAt: 0,
+    lastPacketAt: 0,
+    lastPos: { x: 0.5, y: 0.5 },
+    sent: 0,
+    dropped: 0,
+    mode: 'draw',
+    selecting: false,
+    selectStart: null,
+    selectStartPoint: null,
+    selectMoved: false,
+    selectPos: null,
+    touchDrag: false,
+    touchLastPoint: null,
+    lastTapAt: 0,
+    lastTapPos: null,
+    penTaps: 0,
+    penDoubleClicks: 0,
+    mapping: null,
+    mapMode: 'stretch',
+    screen: { width: 1536, height: 864 },
+    mappingRestored: false,
+    previewOn: false,
+    previewAvailable: true,
+    previewBusy: false,
+    previewError: null,
+    selectStats: { moves: 0, clicks: 0, drags: 0, dragEnds: 0, errors: 0 },
+    calibrating: false,
+    calibrationPoints: [],
+    screenFrameAt: 0,
+    previewRequestedAt: 0,
+    selectTouched: false,
+  };
+
+  function setText(id, text) {
+    const el = $(id);
+    if (el && el.textContent !== String(text)) el.textContent = text;
+  }
+
+  function setClass(el, cls, on) {
+    if (el) el.classList.toggle(cls, Boolean(on));
+  }
+
+  function showBanner(text, kind) {
+    const el = $('banner');
+    if (!text) {
+      el.className = 'banner';
+      el.textContent = '';
+      return;
+    }
+    el.className = 'banner show' + (kind ? ' ' + kind : '');
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  function backendInfo() {
+    const b = state.backend;
+    if (!b) return { label: '连接中', sub: '等待电脑', cls: 'dim' };
+    if (b.mode === 'synthetic-pen') {
+      return { label: 'Windows Ink', sub: b.pressure ? '原生压感 + 倾斜' : '原生笔', cls: 'good' };
+    }
+    if (b.mode === 'mouse-fallback') {
+      return { label: '鼠标降级', sub: '可移动，无压感', cls: 'warn' };
+    }
+    if (b.mode === 'log-only') {
+      return { label: '仅预览', sub: '未注入 Windows', cls: 'warn' };
+    }
+    return { label: b.mode || '未知', sub: '输入后端', cls: 'warn' };
+  }
+
+  function renderBackend() {
+    const info = backendInfo();
+    setText('backend', info.label);
+    setText('backendSub', info.sub);
+    const el = $('backend');
+    el.className = info.cls;
+
+    if (state.calibrating) return;
+
+    if (!state.connected) {
+      showBanner(state.ws ? '连接断开，正在自动重连…' : '正在连接电脑…', state.ws ? 'bad' : '');
+      return;
+    }
+    if (state.mode === 'select') {
+      if (state.mouse?.errors > 0) {
+        showBanner(
+          '鼠标控制失败：' + (state.mouse.lastError || 'Windows 拒绝了光标控制') + '。请从普通桌面运行 start.bat。',
+          'bad'
+        );
+      } else if (state.previewError) {
+        showBanner('屏幕预览不可用：' + state.previewError, 'bad');
+      } else {
+        showBanner('', '');
+      }
+      return;
+    }
+    if (state.errors > 0) {
+      showBanner('注入失败：' + (state.lastError || 'Windows 拒绝了输入注入') + '。请从普通桌面运行 start.bat。', 'bad');
+      return;
+    }
+    if (state.backend?.mode === 'synthetic-pen') {
+      showBanner('', '');
+    } else if (state.backend?.mode === 'mouse-fallback') {
+      showBanner('鼠标降级模式：可以移动/点击，但没有压感。要压感，请从普通桌面启动 start.bat。', '');
+    } else if (state.backend?.mode === 'log-only') {
+      showBanner('仅预览模式：笔迹只显示在 iPad 上，不会写入电脑。设置 INPUT_BACKEND 可切换后端。', '');
+    } else {
+      showBanner('电脑已连接，等待输入后端状态…', 'ok');
+    }
+  }
+
+  function setConnection(connected) {
+    state.connected = connected;
+    const dot = $('dot');
+    dot.className = 'dot ' + (connected ? 'on' : 'wait');
+    setText('statusText', connected ? '已连接' : (state.ws ? '重连中' : '连接中'));
+    updateHint();
+    updateReadout();
+    renderBackend();
+  }
+
+  // ---------- canvas layout / preview ----------
+
+  function layout() {
+    const stage = $('stage').getBoundingClientRect();
+    // The iPad screen is 4:3, so the whole viewport is the active drawing
+    // surface. Do not letterbox it: edge-to-edge feels like paper and maps
+    // directly onto the centered 4:3 region of the Windows screen.
+    const w = Math.max(1, stage.width);
+    const h = Math.max(1, stage.height);
+    shell.style.width = Math.round(w) + 'px';
+    shell.style.height = Math.round(h) + 'px';
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    screenView.width = canvas.width;
+    screenView.height = canvas.height;
+    screenCtx.setTransform(1, 0, 0, 1, 0, 0);
+    if (state.previewOn) {
+      screenCtx.fillStyle = '#0b1017';
+      screenCtx.fillRect(0, 0, screenView.width, screenView.height);
+    }
+    paintPaper(w, h);
+    drawStrokes(w, h);
+  }
+
+  function paintPaper(w, h) {
+    ctx.save();
+    ctx.clearRect(0, 0, w, h);
+    if (!state.previewOn) {
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(40,52,66,.10)';
+      const step = 26;
+      for (let y = step; y < h; y += step) {
+        for (let x = step; x < w; x += step) {
+          ctx.beginPath();
+          ctx.arc(x, y, 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function lineWidth(p) {
+    const x = Math.max(0, Math.min(1, p));
+    return 0.9 + Math.pow(x, 0.58) * 4.4;
+  }
+
+  function drawSegment(a, b, w, h) {
+    const ax = a.x * w, ay = a.y * h;
+    const bx = b.x * w, by = b.y * h;
+    const p = Math.max(0.01, Math.min(1, b.p));
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = INK;
+    ctx.globalAlpha = 0.42 + p * 0.58;
+    ctx.lineWidth = lineWidth(p);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawStrokes(w, h) {
+    for (const stroke of state.strokes) {
+      if (!stroke.points || stroke.points.length < 2) continue;
+      for (let i = 1; i < stroke.points.length; i++) {
+        drawSegment(stroke.points[i - 1], stroke.points[i], w, h);
+      }
+    }
+  }
+
+  function addPreview(x, y, p) {
+    if (!state.current) {
+      state.current = { points: [] };
+      state.strokes.push(state.current);
+    }
+    const pts = state.current.points;
+    const last = pts[pts.length - 1];
+    // Skip points that are too close together; they add nothing visually but
+    // still go over the wire for the pen path.
+    if (last && Math.abs(last.x - x) < 0.0004 && Math.abs(last.y - y) < 0.0004) return;
+    pts.push({ x, y, p });
+    if (last) {
+      const rect = canvas.getBoundingClientRect();
+      drawSegment(last, { x, y, p }, rect.width, rect.height);
+    }
+    setClass($('hint'), 'hide', true);
+  }
+
+  function finishPreview() {
+    state.current = null;
+    state.drawing = false;
+    state.pressure = 0;
+    updateReadout();
+  }
+
+  function updateHint() {
+    const hint = $('hint');
+    if (!hint) return;
+    if (!state.connected || state.calibrating) {
+      hint.classList.add('hide');
+      return;
+    }
+    if (state.mode === 'select') {
+      hint.textContent = '笔移动定位 · 双击=点击 · 手指拖动=拖拽';
+      hint.classList.toggle('hide', state.selectTouched);
+    } else {
+      hint.textContent = '用 Apple Pencil 全屏书写 · 落笔才生效';
+      hint.classList.toggle('hide', state.strokes.length > 0);
+    }
+  }
+
+  function updateReadout() {
+    const label = $('readoutLabel');
+    const value = $('pressure');
+    const sub = $('pressureSub');
+    if (!label || !value || !sub) return;
+    if (state.mode === 'select') {
+      label.textContent = '模式';
+      value.textContent = state.calibrating ? '校准' : '选择';
+      sub.textContent = state.calibrating
+        ? (state.calibrationPoints.length ? '点击画面右下角' : '点击画面左上角')
+        : '笔移动 · 双击点击 · 手指拖动';
+    } else {
+      label.textContent = '压感';
+      value.textContent = (state.pressure || 0).toFixed(2);
+      sub.textContent = state.pressure > 0 ? '接触中' : '等待笔尖';
+    }
+  }
+
+  function sendControl(value) {
+    const ws = state.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      ws.send(JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function pointFromClient(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    const ny = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+    const m = state.mapping;
+    if (!m || !(m.width > 0) || !(m.height > 0) || !state.screen.width || !state.screen.height) {
+      return { x: nx, y: ny };
+    }
+    return {
+      x: Math.max(0, Math.min(1, (m.x + nx * m.width) / state.screen.width)),
+      y: Math.max(0, Math.min(1, (m.y + ny * m.height) / state.screen.height)),
+    };
+  }
+
+  function mappedPoint(e) {
+    return pointFromClient(e.clientX, e.clientY);
+  }
+
+  function showCursorAt(clientX, clientY, p) {
+    const el = $('cursor');
+    const x = state.previewOn ? p.x * window.innerWidth : clientX;
+    const y = state.previewOn ? p.y * window.innerHeight : clientY;
+    el.style.left = Math.round(x) + 'px';
+    el.style.top = Math.round(y) + 'px';
+    el.classList.add('show');
+  }
+
+  function showCursor(e, p) {
+    showCursorAt(e.clientX, e.clientY, p);
+  }
+
+  function flashCursor() {
+    const el = $('cursor');
+    el.classList.remove('clicked');
+    void el.offsetWidth;
+    el.classList.add('clicked');
+    window.setTimeout(() => el.classList.remove('clicked'), 240);
+  }
+
+  function hideCursor() {
+    $('cursor').classList.remove('show');
+  }
+
+  function applyPreviewVisual() {
+    document.body.classList.toggle('preview-on', state.previewOn);
+    const btn = $('previewBtn');
+    if (btn) btn.classList.toggle('active', state.previewOn);
+    if (!state.previewOn) {
+      screenCtx.setTransform(1, 0, 0, 1, 0, 0);
+      screenCtx.clearRect(0, 0, screenView.width, screenView.height);
+    }
+    const rect = canvas.getBoundingClientRect();
+    paintPaper(Math.max(1, rect.width), Math.max(1, rect.height));
+    drawStrokes(Math.max(1, rect.width), Math.max(1, rect.height));
+    updateReadout();
+  }
+
+  function requestPreview(enabled) {
+    if (enabled && !state.previewAvailable) {
+      state.previewError = '电脑端未启用屏幕预览';
+      renderBackend();
+      return;
+    }
+    state.previewOn = Boolean(enabled);
+    if (state.previewOn) {
+      state.previewError = null;
+      state.previewRequestedAt = performance.now();
+      state.screenFrameAt = 0;
+      window.setTimeout(() => {
+        if (state.previewOn && !state.screenFrameAt) {
+          state.previewError = '没有收到电脑画面（检查控制台中的屏幕预览错误）';
+          renderBackend();
+        }
+      }, 2200);
+    }
+    applyPreviewVisual();
+    if (state.connected) sendControl({ type: 'preview', enabled: state.previewOn });
+  }
+
+  function setMode(mode) {
+    if (mode !== 'draw' && mode !== 'select') return;
+    if (state.mode === mode) return;
+    if (state.drawing) {
+      liftAtLastPosition();
+      finishPreview();
+    }
+    if (state.calibrating) {
+      state.calibrating = false;
+      state.calibrationPoints = [];
+      $('calibrateBtn').classList.remove('active');
+    }
+    if (state.touchDrag) sendSelection(state.selectPos || state.lastPos, 'drag-end');
+    state.mode = mode;
+    state.selecting = false;
+    state.touchDrag = false;
+    state.selectTouched = false;
+    $('modeDraw').classList.toggle('active', mode === 'draw');
+    $('modeSelect').classList.toggle('active', mode === 'select');
+    document.body.classList.toggle('select-mode', mode === 'select');
+    // Screen preview is for locating targets in select mode. Turn it off when
+    // drawing so JPEG frames cannot compete with the input stream.
+    if (mode === 'draw' && state.previewOn) requestPreview(false);
+    if (mode === 'draw') hideCursor();
+    updateHint();
+    updateReadout();
+    renderBackend();
+    if (mode === 'select' && state.previewAvailable) requestPreview(true);
+  }
+
+  function decodeImageBlob(blob) {
+    if (typeof createImageBitmap === 'function') return createImageBitmap(blob);
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('JPEG 解码失败'));
+      };
+      img.src = url;
+    });
+  }
+
+  async function handleScreenFrame(data) {
+    if (!state.previewOn || state.previewBusy || !(data instanceof ArrayBuffer) || data.byteLength < 4) return;
+    const bytes = new Uint8Array(data, 1);
+    if (!bytes.length) return;
+    state.previewBusy = true;
+    try {
+      const bitmap = await decodeImageBlob(new Blob([bytes], { type: 'image/jpeg' }));
+      if (!state.previewOn) {
+        if (bitmap.close) bitmap.close();
+        return;
+      }
+      screenCtx.setTransform(1, 0, 0, 1, 0, 0);
+      screenCtx.drawImage(bitmap, 0, 0, screenView.width, screenView.height);
+      if (bitmap.close) bitmap.close();
+      state.screenFrameAt = performance.now();
+      if (state.previewError) {
+        state.previewError = null;
+        renderBackend();
+      }
+    } catch (error) {
+      state.previewError = error.message || '画面解码失败';
+      renderBackend();
+    } finally {
+      state.previewBusy = false;
+    }
+  }
+
+  function applyMappingMessage(msg) {
+    if (msg.screen) state.screen = msg.screen;
+    if (msg.mapping) state.mapping = msg.mapping;
+    state.mapMode = msg.mapMode || state.mapping?.mode || 'stretch';
+    $('calibrateBtn').classList.toggle('active', state.mapMode === 'rect');
+    $('fullBtn').classList.toggle('active', state.mapMode === 'stretch');
+  }
+
+  function restoreMapping() {
+    if (state.mappingRestored) return;
+    state.mappingRestored = true;
+    if (state.mapMode === 'rect') return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(MAP_KEY) || 'null');
+      const rect = saved?.rect;
+      if (saved?.mode !== 'rect' || !rect) return;
+      if (!(rect.width > 0.05) || !(rect.height > 0.05)) return;
+      state.mapping = { ...rect, mode: 'rect' };
+      state.mapMode = 'rect';
+      $('calibrateBtn').classList.add('active');
+      $('fullBtn').classList.remove('active');
+      sendControl({ type: 'set-mapping', mode: 'rect', rect });
+    } catch {
+      /* ignore bad local mapping */
+    }
+  }
+
+  function startCalibration() {
+    if (!state.connected) {
+      showBanner('先连接电脑，再校准屏幕。', 'bad');
+      return;
+    }
+    if (!state.previewAvailable) {
+      showBanner('电脑端没有启用屏幕预览；请在电脑上检查预览是否可用。', 'bad');
+      return;
+    }
+    if (state.mode !== 'select') setMode('select');
+    if (!state.previewOn) requestPreview(true);
+    state.calibrating = true;
+    state.calibrationPoints = [];
+    state.selectTouched = true;
+    hideCursor();
+    $('calibrateBtn').classList.add('active');
+    updateHint();
+    updateReadout();
+    showBanner('校准 1/2：点击电脑画面左上角（例如桌面左上角）。', 'ok');
+  }
+
+  function finishCalibration() {
+    const [a, b] = state.calibrationPoints;
+    const x = Math.min(a.x, b.x);
+    const y = Math.min(a.y, b.y);
+    const width = Math.abs(b.x - a.x);
+    const height = Math.abs(b.y - a.y);
+    if (width < 0.06 || height < 0.06) {
+      showBanner('校准区域太小，请重新点击左上角和右下角。', 'bad');
+      state.calibrationPoints = [];
+      updateReadout();
+      return;
+    }
+    const rect = { x, y, width, height };
+    state.mapping = { ...rect, mode: 'rect' };
+    state.mapMode = 'rect';
+    state.calibrating = false;
+    state.calibrationPoints = [];
+    try {
+      localStorage.setItem(MAP_KEY, JSON.stringify({ mode: 'rect', rect }));
+    } catch {
+      /* ignore quota/private mode */
+    }
+    sendControl({ type: 'set-mapping', mode: 'rect', rect });
+    $('calibrateBtn').classList.add('active');
+    $('fullBtn').classList.remove('active');
+    updateHint();
+    updateReadout();
+    showBanner('校准完成：iPad 画布已对齐到电脑上的这块区域。', 'ok');
+    window.setTimeout(() => {
+      if (!state.calibrating) renderBackend();
+    }, 1800);
+  }
+
+  function onCalibrationTapAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const p = {
+      x: Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width))),
+      y: Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height))),
+    };
+    if (!state.calibrationPoints.length) {
+      state.calibrationPoints = [p];
+      updateReadout();
+      showBanner('校准 2/2：点击电脑画面右下角。', 'ok');
+      return;
+    }
+    state.calibrationPoints.push(p);
+    finishCalibration();
+  }
+
+  function onCalibrationTap(e) {
+    onCalibrationTapAt(e.clientX, e.clientY);
+  }
+
+  function resetToFullMapping() {
+    state.calibrating = false;
+    state.calibrationPoints = [];
+    state.mapMode = 'stretch';
+    state.mapping = null;
+    try {
+      localStorage.removeItem(MAP_KEY);
+    } catch {
+      /* ignore */
+    }
+    sendControl({ type: 'set-mapping', mode: 'stretch' });
+    $('calibrateBtn').classList.remove('active');
+    $('fullBtn').classList.add('active');
+    updateHint();
+    updateReadout();
+    showBanner('已恢复全屏铺满映射：整块 iPad 对应整块电脑屏幕。', 'ok');
+    window.setTimeout(() => {
+      if (!state.calibrating) renderBackend();
+    }, 1600);
+  }
+
+  // ---------- wire ----------
+
+  function sendPointer(x, y, pressure, tiltX, tiltY, rotation, flags) {
+    const ws = state.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      state.dropped += 1;
+      return;
+    }
+    // Do not queue a backlog of old samples. DOWN/UP are always sent so the
+    // Windows stroke can never remain stuck.
+    if (ws.bufferedAmount > 16384 && !(flags & 3)) {
+      state.dropped += 1;
+      return;
+    }
+    const arr = new Float32Array(8);
+    arr[0] = x;
+    arr[1] = y;
+    arr[2] = pressure;
+    arr[3] = performance.now();
+    arr[4] = tiltX;
+    arr[5] = tiltY;
+    arr[6] = rotation;
+    arr[7] = flags;
+    try {
+      ws.send(arr.buffer);
+      state.sent += 1;
+      state.lastPacketAt = performance.now();
+    } catch {
+      state.dropped += 1;
+    }
+  }
+
+  function normalize(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+    };
+  }
+
+  function tiltOf(e) {
+    return {
+      x: Number.isFinite(e.tiltX) ? e.tiltX : 0,
+      y: Number.isFinite(e.tiltY) ? e.tiltY : 0,
+      r: Number.isFinite(e.twist) ? ((e.twist % 360) + 360) % 360 : 0,
+    };
+  }
+
+  function shouldUse(e) {
+    if (e.pointerType === 'pen') return true;
+    if (e.pointerType === 'mouse' && allowMouse) return true;
+    if (e.pointerType === 'touch' && allowFinger) return true;
+    return false;
+  }
+
+  function updatePressureUi(p) {
+    state.pressure = p;
+    const now = performance.now();
+    if (now - state.lastUiAt < 70) return;
+    state.lastUiAt = now;
+    setText('pressure', p.toFixed(2));
+    setText('pressureSub', p > 0 ? '接触中' : '等待笔尖');
+  }
+
+  function emit(e, flags) {
+    const pos = normalize(e);
+    const tilt = tiltOf(e);
+    let p = Number.isFinite(e.pressure) ? e.pressure : 0;
+    if (flags & 1 || (!(flags & 2) && p <= 0)) p = Math.max(0.01, p);
+    if (flags & 2) p = 0;
+    p = Math.max(0, Math.min(1, p));
+    state.lastPos = pos;
+    sendPointer(pos.x, pos.y, p, tilt.x, tilt.y, tilt.r, flags | 8);
+    if (!(flags & 2)) {
+      updatePressureUi(p);
+      addPreview(pos.x, pos.y, p);
+    }
+  }
+
+  function liftAtLastPosition() {
+    const pos = state.lastPos || { x: 0.5, y: 0.5 };
+    sendPointer(pos.x, pos.y, 0, 0, 0, 0, 2 | 8);
+  }
+
+  function sendSelection(p, action) {
+    let flags = 0x10 | 0x8;
+    if (action === 'click') flags |= 0x20;
+    else if (action === 'drag') flags |= 0x40;
+    else if (action === 'drag-end') flags |= 0x40 | 0x80;
+    sendPointer(p.x, p.y, 0, 0, 0, 0, flags);
+  }
+
+  function beginSelection(clientX, clientY) {
+    state.selecting = true;
+    state.selectMoved = false;
+    state.touchDrag = false;
+    state.selectTouched = true;
+    state.selectStart = { x: clientX, y: clientY };
+    const p = pointFromClient(clientX, clientY);
+    state.selectStartPoint = p;
+    state.selectPos = p;
+    state.lastPos = p;
+    sendSelection(p, 'move');
+    showCursorAt(clientX, clientY, p);
+    updateHint();
+    return p;
+  }
+
+  function moveSelection(clientX, clientY, allowDrag) {
+    if (!state.selecting) return;
+    const p = pointFromClient(clientX, clientY);
+    state.selectPos = p;
+    state.lastPos = p;
+    if (allowDrag && !state.selectMoved) {
+      const dx = clientX - state.selectStart.x;
+      const dy = clientY - state.selectStart.y;
+      if (Math.hypot(dx, dy) > 4) {
+        state.selectMoved = true;
+        state.touchDrag = true;
+        // Start the button press at the original point, then drag from there.
+        sendSelection(state.selectStartPoint || p, 'drag');
+      }
+    }
+    if (state.touchDrag) sendSelection(p, 'drag');
+    else sendSelection(p, 'move');
+    showCursorAt(clientX, clientY, p);
+  }
+
+  function endSelection(clientX, clientY, allowClick, allowEnd) {
+    if (!state.selecting) return;
+    const p = pointFromClient(clientX, clientY);
+    state.selectPos = p;
+    state.lastPos = p;
+    state.selecting = false;
+    if (state.touchDrag) {
+      if (allowEnd) sendSelection(p, 'drag-end');
+    } else if (allowClick) {
+      sendSelection(p, 'click');
+      flashCursor();
+    }
+    state.touchDrag = false;
+    state.selectMoved = false;
+    state.selectStartPoint = null;
+    updateHint();
+    updateReadout();
+  }
+
+  function onSelectDown(e) {
+    if (!shouldUse(e) || e.pointerType === 'touch') return;
+    e.preventDefault();
+    if (state.calibrating) return;
+    if (state.drawing) {
+      liftAtLastPosition();
+      finishPreview();
+    }
+    if (state.selecting) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    beginSelection(e.clientX, e.clientY);
+  }
+
+  function onSelectMove(e) {
+    if (!state.selecting || !shouldUse(e) || e.pointerType === 'touch') return;
+    e.preventDefault();
+    if (state.calibrating) return;
+    moveSelection(e.clientX, e.clientY, false);
+  }
+
+  // A pen tap only positions the cursor. Two quick taps in nearly the same
+  // place issue a real double-click, so simply lifting the Pencil while
+  // positioning can never click by accident.
+  function registerPenTap(clientX, clientY) {
+    const p = pointFromClient(clientX, clientY);
+    const now = performance.now();
+    state.penTaps += 1;
+    const near = state.lastTapPos
+      ? Math.hypot(p.x - state.lastTapPos.x, p.y - state.lastTapPos.y) < 0.012
+      : false;
+    if (now - state.lastTapAt <= 340 && near) {
+      state.lastTapAt = 0;
+      state.lastTapPos = null;
+      state.penDoubleClicks += 1;
+      sendSelection(p, 'click');
+      flashCursor();
+      window.setTimeout(() => sendSelection(p, 'click'), 28);
+    } else {
+      state.lastTapAt = now;
+      state.lastTapPos = p;
+    }
+  }
+
+  function onSelectUp(e) {
+    if (e.pointerType === 'touch') return;
+    if (!state.selecting) return;
+    if (e.pointerType && !shouldUse(e)) return;
+    e.preventDefault();
+    const dist = state.selectStart
+      ? Math.hypot(e.clientX - state.selectStart.x, e.clientY - state.selectStart.y)
+      : 0;
+    const moved = state.selectMoved || dist > 4;
+    endSelection(e.clientX, e.clientY, false, false);
+    if (!moved) registerPenTap(e.clientX, e.clientY);
+    try { canvas.releasePointerCapture(e.pointerId); } catch {}
+  }
+
+  function cancelSelect() {
+    state.selecting = false;
+    state.touchDrag = false;
+    state.selectMoved = false;
+    state.selectStartPoint = null;
+    state.selectPos = null;
+  }
+
+  // Finger is the drag input: a tap clicks, a drag holds the left button.
+  // The Apple Pencil itself never presses a button while moving; it only clicks
+  // if it is lifted without having moved. This lets the pen position the cursor
+  // without accidental clicks.
+  function onTouchStart(e) {
+    if (state.mode !== 'select') return;
+    if (state.calibrating) {
+      if (e.touches.length === 1) {
+        e.preventDefault();
+        onCalibrationTapAt(e.touches[0].clientX, e.touches[0].clientY);
+      }
+      return;
+    }
+    if (e.touches.length !== 1) return;
+    e.preventDefault();
+    if (state.drawing) {
+      liftAtLastPosition();
+      finishPreview();
+    }
+    beginSelection(e.touches[0].clientX, e.touches[0].clientY);
+  }
+
+  function onTouchMove(e) {
+    if (state.mode !== 'select' || state.calibrating || !state.selecting) return;
+    if (!e.touches.length) return;
+    e.preventDefault();
+    moveSelection(e.touches[0].clientX, e.touches[0].clientY, true);
+  }
+
+  function onTouchEnd(e) {
+    if (state.mode !== 'select' || state.calibrating || !state.selecting) return;
+    e.preventDefault();
+    const touch = e.changedTouches && e.changedTouches[0];
+    if (!touch) {
+      // Safari normally provides changedTouches. If an unusual touch sequence
+      // does not, finish the gesture rather than leaving the left button held.
+      const p = state.selectPos || state.lastPos;
+      if (state.touchDrag && p) sendSelection(p, 'drag-end');
+      else if (!state.touchDrag && p) sendSelection(p, 'click');
+      cancelSelect();
+      updateHint();
+      updateReadout();
+      return;
+    }
+    endSelection(touch.clientX, touch.clientY, !state.touchDrag, true);
+  }
+
+  function onTouchCancel() {
+    if (state.mode !== 'select') return;
+    if (state.touchDrag) sendSelection(state.selectPos || state.lastPos, 'drag-end');
+    cancelSelect();
+    updateHint();
+    updateReadout();
+  }
+
+  function onDown(e) {
+    if (!shouldUse(e)) {
+      if (e.pointerType === 'touch' && state.strokes.length === 0) {
+        setText('pressureSub', '请使用 Apple Pencil');
+      }
+      return;
+    }
+    if (state.mode === 'select' && e.pointerType === 'touch') return;
+    e.preventDefault();
+    if (state.calibrating) {
+      onCalibrationTap(e);
+      return;
+    }
+    if (state.mode === 'select') {
+      onSelectDown(e);
+      return;
+    }
+    if (state.drawing) {
+      emit(e, 2);
+      finishPreview();
+    }
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    state.drawing = true;
+    state.current = null;
+    emit(e, 1);
+  }
+
+  function onMove(e) {
+    if (state.calibrating) return;
+    if (state.mode === 'select') {
+      onSelectMove(e);
+      return;
+    }
+    if (!state.drawing || !shouldUse(e)) return;
+    e.preventDefault();
+
+    const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null;
+    if (events && events.length) {
+      for (const ev of events) {
+        if (ev.pointerType && !shouldUse(ev)) continue;
+        emit(ev, 0);
+      }
+    } else {
+      emit(e, 0);
+    }
+  }
+
+  function onUp(e) {
+    if (state.calibrating) return;
+    if (state.mode === 'select') {
+      onSelectUp(e);
+      return;
+    }
+    if (!state.drawing) return;
+    if (e.pointerType && !shouldUse(e)) return;
+    e.preventDefault();
+    emit(e, 2);
+    finishPreview();
+    try { canvas.releasePointerCapture(e.pointerId); } catch {}
+  }
+
+  function onCancel(e) {
+    if (state.mode === 'select') {
+      if (state.touchDrag) sendSelection(state.selectPos || state.lastPos, 'drag-end');
+      cancelSelect();
+      return;
+    }
+    if (!state.drawing) return;
+    emit(e, 4);
+    finishPreview();
+  }
+
+  canvas.addEventListener('pointerdown', onDown, { passive: false });
+  canvas.addEventListener('pointermove', onMove, { passive: false });
+  canvas.addEventListener('pointerup', onUp, { passive: false });
+  canvas.addEventListener('pointercancel', onCancel, { passive: false });
+  canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+  canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+  canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+  canvas.addEventListener('touchcancel', onTouchCancel, { passive: false });
+  canvas.addEventListener('lostpointercapture', () => {
+    if (state.mode === 'select') {
+      if (state.touchDrag) sendSelection(state.selectPos || state.lastPos, 'drag-end');
+      cancelSelect();
+      return;
+    }
+    if (state.drawing) {
+      // The browser may lose capture before pointerup; close the Windows
+      // stroke at the last real position rather than leaving a stuck pen.
+      state.drawing = false;
+      state.current = null;
+      liftAtLastPosition();
+      finishPreview();
+    }
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('pagehide', () => {
+    if (state.touchDrag) sendSelection(state.selectPos || state.lastPos, 'drag-end');
+    if (state.drawing) liftAtLastPosition();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state.touchDrag) {
+      sendSelection(state.selectPos || state.lastPos, 'drag-end');
+      cancelSelect();
+    }
+    if (document.hidden && state.drawing) {
+      liftAtLastPosition();
+      finishPreview();
+    }
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    const hadStroke = state.drawing;
+    state.strokes = [];
+    state.current = null;
+    state.drawing = false;
+    state.pressure = 0;
+    const rect = canvas.getBoundingClientRect();
+    paintPaper(rect.width, rect.height);
+    updateHint();
+    updateReadout();
+    if (hadStroke) liftAtLastPosition();
+  });
+
+  $('modeDraw').addEventListener('click', () => setMode('draw'));
+  $('modeSelect').addEventListener('click', () => setMode('select'));
+  $('previewBtn').addEventListener('click', () => requestPreview(!state.previewOn));
+  $('calibrateBtn').addEventListener('click', () => {
+    if (state.calibrating) {
+      state.calibrating = false;
+      state.calibrationPoints = [];
+      hideCursor();
+      updateHint();
+      updateReadout();
+      showBanner('已取消校准。', '');
+      return;
+    }
+    startCalibration();
+  });
+  $('fullBtn').addEventListener('click', resetToFullMapping);
+
+  // ---------- WebSocket ----------
+
+  function applyStats(msg) {
+    state.backend = msg.backend || state.backend;
+    if (msg.mouse) state.mouse = msg.mouse;
+    state.errors = Number(msg.errors) || 0;
+    state.lastError = msg.lastError || null;
+    state.selectStats = {
+      moves: Number(msg.selectMoves) || 0,
+      clicks: Number(msg.selectClicks) || 0,
+      drags: Number(msg.selectDrags) || 0,
+      dragEnds: Number(msg.selectDragEnds) || 0,
+      errors: Number(msg.selectErrors) || 0,
+    };
+    if (msg.mapping) applyMappingMessage(msg);
+    setText('rate', Number.isFinite(msg.rate) ? Math.round(msg.rate) : '0');
+    setText('rtt', Number.isFinite(msg.rtt) ? msg.rtt.toFixed(1) : '--');
+    setText('latency', Number.isFinite(msg.rtt) ? 'RTT ' + msg.rtt.toFixed(1) : 'RTT --');
+    setText('inject', Number.isFinite(msg.injectMs) && msg.injectMs > 0 ? msg.injectMs.toFixed(2) : '--');
+    renderBackend();
+  }
+
+  function connect() {
+    clearTimeout(state.reconnectTimer);
+    let ws;
+    try {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(proto + '://' + location.host + '/ws');
+    } catch {
+      scheduleReconnect();
+      return;
+    }
+    state.ws = ws;
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = () => {
+      setConnection(true);
+    };
+
+    ws.onmessage = (event) => {
+      if (event.data instanceof ArrayBuffer) {
+        handleScreenFrame(event.data);
+        return;
+      }
+      if (typeof event.data !== 'string') return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch { return; }
+      if (msg.type === 'ping') {
+        if (ws.readyState === WebSocket.OPEN) {
+          try { ws.send(JSON.stringify({ type: 'pong', t: msg.t })); } catch {}
+        }
+        return;
+      }
+      if (msg.type === 'hello') {
+        state.backend = msg.backend || null;
+        state.mouse = msg.mouse || state.mouse;
+        state.screen = msg.screen || state.screen;
+        state.previewAvailable = msg.preview?.available !== false;
+        applyMappingMessage(msg);
+        if (msg.preview?.error) state.previewError = msg.preview.error;
+        $('previewBtn').disabled = !state.previewAvailable;
+        $('previewBtn').title = state.previewAvailable ? '' : '电脑端屏幕预览不可用';
+        restoreMapping();
+        setConnection(true);
+        if (state.previewOn) requestPreview(true);
+        else if (state.mode === 'select' && state.previewAvailable) requestPreview(true);
+        renderBackend();
+        return;
+      }
+      if (msg.type === 'preview-state') {
+        state.previewAvailable = msg.available !== false;
+        if (!msg.enabled && state.previewOn) {
+          state.previewOn = false;
+          applyPreviewVisual();
+        }
+        if (msg.error) state.previewError = msg.error;
+        renderBackend();
+        return;
+      }
+      if (msg.type === 'preview-ready') {
+        state.previewError = null;
+        renderBackend();
+        return;
+      }
+      if (msg.type === 'preview-error') {
+        state.previewError = msg.message || '屏幕预览失败';
+        state.previewOn = false;
+        applyPreviewVisual();
+        renderBackend();
+        return;
+      }
+      if (msg.type === 'mapping-state') {
+        if (msg.ok) applyMappingMessage(msg);
+        else showBanner('校准映射没有生效，请重试。', 'bad');
+        return;
+      }
+      if (msg.type === 'mapping') {
+        applyMappingMessage(msg);
+        return;
+      }
+      if (msg.type === 'stats') applyStats(msg);
+    };
+
+    ws.onerror = () => {
+      // onclose always follows; keep this quiet.
+    };
+
+    ws.onclose = () => {
+      state.ws = null;
+      state.drawing = false;
+      state.current = null;
+      cancelSelect();
+      state.previewOn = false;
+      state.screenFrameAt = 0;
+      applyPreviewVisual();
+      hideCursor();
+      setConnection(false);
+      scheduleReconnect();
+    };
+  }
+
+  function scheduleReconnect() {
+    clearTimeout(state.reconnectTimer);
+    state.reconnectTimer = setTimeout(connect, 900);
+  }
+
+  // Keep the iPad screen awake while it is being used as a tablet.
+  async function keepAwake() {
+    try {
+      if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) keepAwake();
+  });
+
+  let resizeTimer = 0;
+  const ro = new ResizeObserver(() => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(layout, 30);
+  });
+  ro.observe($('stage'));
+
+  window.addEventListener('orientationchange', () => setTimeout(layout, 80));
+
+  window.__lite = {
+    getState: () => ({
+      connected: state.connected,
+      backend: state.backend,
+      mouse: state.mouse,
+      selectStats: state.selectStats,
+      sent: state.sent,
+      dropped: state.dropped,
+      errors: state.errors,
+      pressure: state.pressure,
+      strokes: state.strokes.length,
+      ws: Boolean(state.ws),
+      mode: state.mode,
+      selecting: state.selecting,
+      mapping: state.mapping,
+      mapMode: state.mapMode,
+      screen: state.screen,
+      previewOn: state.previewOn,
+      previewAvailable: state.previewAvailable,
+      previewError: state.previewError,
+      calibrating: state.calibrating,
+      calibrationPoints: state.calibrationPoints,
+      penTaps: state.penTaps,
+      penDoubleClicks: state.penDoubleClicks,
+      lastTapAt: state.lastTapAt,
+      lastTapPos: state.lastTapPos,
+      screenFrameAt: state.screenFrameAt,
+    }),
+    clear: () => $('clearBtn').click(),
+    mode: (mode) => setMode(mode),
+    preview: (enabled) => requestPreview(Boolean(enabled)),
+    calibrate: () => startCalibration(),
+    resetMapping: () => resetToFullMapping(),
+    click: () => sendSelection(state.selectPos || state.lastPos, 'click'),
+    reconnect: () => {
+      if (state.ws) state.ws.close();
+      else connect();
+    },
+  };
+
+  $('fullBtn').classList.add('active');
+  layout();
+  requestAnimationFrame(layout);
+  setConnection(false);
+  keepAwake();
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "ipad-pen-lite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal iPad Apple Pencil wireless tablet for Windows (WebSocket + Windows Ink)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "probe": "node tools/probe-pen.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "jpeg-js": "^0.4.4",
+    "koffi": "^3.3.8",
+    "ws": "^8.18.0"
+  }
+}
